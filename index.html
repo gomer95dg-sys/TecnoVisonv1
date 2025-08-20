@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>TecnoVision — Inventário & Projetos (Demo)</title>
+<style>
+  :root{--brand:#F38028;--brand-dark:#d66d1a;--bg:#F5F5F5;--fg:#333;--muted:#666;--card:#fff;--line:#eaeaea}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Segoe UI,Tahoma,Geneva,Verdana,sans-serif;background:var(--bg);color:var(--fg)}
+  .app{min-height:100vh;display:flex;flex-direction:column}
+  /* Header */
+  .header{background:#fff;border-bottom:3px solid var(--brand);box-shadow:0 2px 6px rgba(0,0,0,.06)}
+  .header-content{display:flex;align-items:center;gap:1rem;padding:1rem 1.25rem}
+  .logo{color:var(--brand);font-size:1.75rem;font-weight:800}
+  .subtitle{color:var(--muted)}
+  /* Layout */
+  .body{display:flex;flex:1;min-height:0}
+  .sidebar{width:260px;background:#fff;box-shadow:2px 0 8px rgba(0,0,0,.05)}
+  .nav{display:flex;flex-direction:column;padding:.75rem 0}
+  .nav button{appearance:none;border:none;background:none;text-align:left;padding:.9rem 1.25rem;font-size:1rem;color:var(--fg);display:flex;gap:.6rem;align-items:center;cursor:pointer;border-left:4px solid transparent}
+  .nav button:hover{background:#fafafa}
+  .nav button.active{background:var(--brand);color:#fff;border-left-color:var(--brand-dark)}
+  .main{flex:1;padding:1.25rem;overflow:auto}
+  .section{display:none}
+  .section.active{display:block}
+  .panel{background:var(--card);border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.06)}
+  .panel-header{padding:1rem 1.25rem;border-bottom:1px solid var(--line);display:flex;gap:1rem;align-items:center;justify-content:space-between}
+  .panel-title{font-size:1.25rem;font-weight:800}
+  .panel-body{padding:1rem 1.25rem}
+  .toolbar{display:flex;gap:.6rem;flex-wrap:wrap;margin:.75rem 0}
+  .toolbar input,.toolbar select{padding:.6rem .8rem;border:2px solid #ddd;border-radius:10px;min-width:180px}
+  .btn{border:none;border-radius:10px;padding:.6rem .9rem;cursor:pointer;font-weight:600}
+  .btn.primary{background:var(--brand);color:#fff}
+  .btn.secondary{background:#666;color:#fff}
+  .btn.ghost{background:#fff;border:2px solid #ddd}
+  .tag{display:inline-block;background:#eee;border-radius:999px;padding:.2rem .6rem;font-size:.85rem}
+  /* KPIs */
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem}
+  .kpi{background:#fff;border-radius:12px;box-shadow:0 2px 12px rgba(0,0,0,.06);padding:1rem}
+  .kpi .title{font-weight:700;color:var(--muted)}
+  .kpi .value{font-size:1.8rem;font-weight:800;color:var(--brand)}
+  /* Table */
+  .table{width:100%;border-collapse:collapse}
+  .table th,.table td{padding:.65rem .75rem;border-bottom:1px solid #eee;text-align:left}
+  .table th{background:#f8f9fa;font-weight:700}
+  .pagination{display:flex;gap:.5rem;align-items:center;justify-content:flex-end;margin-top:.75rem}
+  /* Cards */
+  .inv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem;margin-top:1rem}
+  .inv-card{background:#fff;border-radius:12px;box-shadow:0 2px 12px rgba(0,0,0,.08);overflow:hidden}
+  .inv-head{background:var(--brand);color:#fff;padding:.8rem 1rem;display:flex;align-items:center;justify-content:space-between}
+  .badge{background:rgba(255,255,255,.25);padding:.25rem .6rem;border-radius:999px;font-size:.85rem}
+  .badge.locado{background:#f1c40f;color:#333}
+  .inv-body{padding:1rem}
+  .kv{display:flex;justify-content:space-between;padding:.35rem 0;border-bottom:1px solid #eee}
+  .kv:last-child{border-bottom:none}
+  .inv-actions{display:flex;gap:.5rem;padding:1rem;border-top:1px solid #eee}
+  .btn.edit{background:#f1c40f;color:#333}
+  .btn.move{background:#18a5b9;color:#fff}
+  /* Misc */
+  .sr-only{position:absolute;left:-9999px}
+  @media (max-width: 900px){.sidebar{width:100%}.body{flex-direction:column}.main{padding:.75rem}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="header">
+    <div class="header-content">
+      <h1 class="logo">TecnoVision</h1>
+      <p class="subtitle">Inventário & Projetos — Simulação</p>
+    </div>
+  </header>
+
+  <div class="body">
+    <aside class="sidebar">
+      <nav class="nav">
+        <button class="nav-item active" data-target="dashboard">📊 Dashboard</button>
+        <button class="nav-item" data-target="inventario">📦 Inventário</button>
+        <button class="nav-item" data-target="projetos">🏗️ Projetos</button>
+      </nav>
+    </aside>
+
+    <main class="main">
+      <!-- DASHBOARD -->
+      <section id="section-dashboard" class="section active">
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">Visão Geral</div>
+            <div class="toolbar">
+              <button id="btn-export-demo" class="btn ghost">Exportar dados de demonstração</button>
+            </div>
+          </div>
+          <div class="panel-body"><div class="kpis" id="kpis-dashboard"></div></div>
+        </div>
+      </section>
+
+      <!-- INVENTÁRIO -->
+      <section id="section-inventario" class="section">
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">Inventário de Cabos</div>
+            <div class="toolbar">
+              <!-- Buscar primeiro -->
+              <input id="inv-search" placeholder="Buscar por ID, filial, bitola..."/>
+              <select id="inv-filial"><option value="">Filial (todas)</option></select>
+              <select id="inv-bitola"><option value="">Bitola (todas)</option></select>
+              <select id="inv-status"><option value="">Status (todos)</option><option>Disponível</option><option>Locado</option><option>Manutenção</option><option>Extraviados</option></select>
+              <select id="inv-ordem"><option value="">Ordenar</option><option value="id">ID</option><option value="bitola">Bitola</option><option value="metros">Metragem</option><option value="peso">Peso</option></select>
+              <button id="inv-export" class="btn ghost">Exportar CSV</button>
+              <button id="inv-clear" class="btn secondary">Limpar</button>
+            </div>
+          </div>
+          <div class="panel-body">
+            <!-- Tabela dinamica -->
+            <div style="overflow-x:auto">
+              <table class="table" id="inv-table">
+                <thead>
+                  <tr><th>ID</th><th>Filial</th><th>Bitola</th><th>Metros</th><th>Peso</th><th>Classe</th><th>Status</th><th>Saúde</th></tr>
+                </thead>
+                <tbody id="inv-tbody"></tbody>
+              </table>
+            </div>
+            <div class="pagination" id="inv-pager">
+              <button class="btn ghost" id="inv-prev">◀</button>
+              <span id="inv-page" class="tag">1</span>
+              <button class="btn ghost" id="inv-next">▶</button>
+            </div>
+
+            <!-- Cards no estilo do mock, logo ABAIXO da tabela -->
+            <div id="inv-cards" class="inv-grid" aria-live="polite"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PROJETOS -->
+      <section id="section-projetos" class="section">
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">Projetos — Cabos Locados</div>
+            <div class="toolbar">
+              <input id="proj-search" placeholder="Buscar projeto ou ID do cabo"/>
+              <select id="proj-projeto"><option value="">Projeto (todos)</option></select>
+              <select id="proj-filial"><option value="">Filial (todas)</option></select>
+              <select id="proj-bitola"><option value="">Bitola (todas)</option></select>
+              <button id="proj-export" class="btn ghost">Exportar CSV</button>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="kpis" id="proj-kpis"></div>
+            <div id="proj-groups"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script>
+/* ====================== Configuração ====================== */
+const PESO_POR_METRO = {'35mm²':0.80,'50mm²':1.10,'70mm²':1.60,'95mm²':2.10,'120mm²':2.40,'240mm²':4.50};
+const PAGE_SIZE = 24;
+
+/* ====================== Estado ====================== */
+let allCables = [];
+let filteredCables = [];
+let currentPage = 1;
+
+/* ====================== Utils ====================== */
+const el = s => document.querySelector(s);
+const els = s => Array.from(document.querySelectorAll(s));
+const uniq = a => [...new Set(a.filter(Boolean))].sort();
+const fmt = v => v==null||v==='' ? '–' : String(v);
+const fmtM = n => `${Number(n||0).toLocaleString('pt-BR')} m`;
+const fmtKg = n => n==null ? '–' : `${Number(n).toLocaleString('pt-BR')} kg`;
+function pesoKg(bitola, m){ const w = PESO_POR_METRO[bitola]; return w? +(w*Number(m||0)).toFixed(2) : null; }
+function toCSV(rows){ if(!rows.length) return ''; const cols = Object.keys(rows[0]);
+  const head = cols.join(','); const body = rows.map(r=>cols.map(c=>`"${(r[c]??'').toString().replace(/"/g,'""')}"`).join(',')).join('\n');
+  return head+'\n'+body;}
+function download(name, text){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8;'})); a.download=name; a.click(); URL.revokeObjectURL(a.href); }
+
+/* ====================== Navegação ====================== */
+els('.nav-item').forEach(b=>b.addEventListener('click', ()=>{
+  els('.nav-item').forEach(x=>x.classList.remove('active')); b.classList.add('active');
+  els('.section').forEach(x=>x.classList.remove('active')); el('#section-'+b.dataset.target).classList.add('active');
+}));
+
+/* ====================== Dados: JSON ou DEMO ====================== */
+async function loadData(){
+  try{
+    const r = await fetch('./data/cabos.json',{cache:'no-store'});
+    if(!r.ok) throw new Error('sem cabos.json');
+    const raw = await r.json();
+    allCables = raw.map(mapRow);
+  }catch(e){
+    console.warn('Usando dados aleatórios de demonstração…', e.message);
+    allCables = generateDemoData(150); // gere 150 cabos para demo
+  }
+  filteredCables = [...allCables];
+  initFilters();
+  renderDashboard();
+  renderInventory(1);
+  renderProjects();
+}
+
+function mapRow(d){
+  return {
+    id_patrimonio: d.id_patrimonio ?? d.id ?? '',
+    filial: d.filial ?? '',
+    bitola: d.bitola ?? '',
+    metros: Number(d.metros ?? d.comprimento ?? 0),
+    classe_tensao: d.classe_tensao ?? d.tensao ?? '1kV',
+    status: d.status ?? d.pat_status ?? 'Disponível',
+    saude_ia: d.saude_ia ?? 'Verde',
+    projeto: d.projeto ?? 'Projeto Demo'
+  };
+}
+
+/* ===== Gerador DEMO ===== */
+function generateDemoData(n=150){
+  const filiais = ['SP-SBC','RJ-DCS','MG-CGE','BA-SSF','CE-MRU'];
+  const bitolas = ['35mm²','50mm²','70mm²','95mm²','120mm²','240mm²'];
+  const metros = [6,12.5,25,50];
+  const classes = ['1kV','8,7/15kV','12/20kV','20/35kV'];
+  const statuses = ['Disponível','Locado','Manutenção','Extraviados'];
+  const projetos = ['Obra Alpha','Projeto Beta','Contrato Gamma','Atividade Delta','Projeto Omega'];
+
+  const items = [];
+  for(let i=1;i<=n;i++){
+    const bi = bitolas[Math.floor(Math.random()*bitolas.length)];
+    const m = metros[Math.floor(Math.random()*metros.length)];
+    const obj = {
+      id_patrimonio: `CA-${10000+i}`,
+      filial: filiais[Math.floor(Math.random()*filiais.length)],
+      bitola: bi,
+      metros: m,
+      classe_tensao: classes[Math.floor(Math.random()*classes.length)],
+      status: statuses[Math.floor(Math.random()*statuses.length)],
+      saude_ia: ['Verde','Amarelo','Vermelho'][Math.floor(Math.random()*3)],
+      projeto: projetos[Math.floor(Math.random()*projetos.length)]
+    };
+    items.push(obj);
+  }
+  return items;
+}
+
+/* ===== Exportar dados DEMO ===== */
+el('#btn-export-demo')?.addEventListener('click', ()=>{
+  const rows = allCables.map(c=>({
+    id_patrimonio:c.id_patrimonio, filial:c.filial, bitola:c.bitola, metros:c.metros,
+    classe_tensao:c.classe_tensao, status:c.status, saude_ia:c.saude_ia, projeto:c.projeto
+  }));
+  download('cabos_demo.json', JSON.stringify(rows, null, 2));
+});
+
+/* ====================== Dashboard ====================== */
+function renderDashboard(){
+  const total = allCables.length;
+  const dispon = allCables.filter(c=>c.status==='Disponível').length;
+  const loc = allCables.filter(c=>c.status==='Locado').length;
+  const totalMetros = allCables.reduce((s,c)=>s+(+c.metros||0),0);
+  el('#kpis-dashboard').innerHTML = `
+    <div class="kpi"><div class="title">Cabos no Sistema</div><div class="value">${total.toLocaleString('pt-BR')}</div></div>
+    <div class="kpi"><div class="title">Disponíveis</div><div class="value">${dispon.toLocaleString('pt-BR')}</div></div>
+    <div class="kpi"><div class="title">Locados</div><div class="value">${loc.toLocaleString('pt-BR')}</div></div>
+    <div class="kpi"><div class="title">Metros Totais</div><div class="value">${totalMetros.toLocaleString('pt-BR')}</div></div>`;
+}
+
+/* ====================== Inventário ====================== */
+function initFilters(){
+  const filiais = uniq(allCables.map(c=>c.filial));
+  const bitolas = uniq(allCables.map(c=>c.bitola));
+  el('#inv-filial').innerHTML = '<option value="">Filial (todas)</option>'+filiais.map(f=>`<option>${f}</option>`).join('');
+  el('#inv-bitola').innerHTML = '<option value="">Bitola (todas)</option>'+bitolas.map(f=>`<option>${f}</option>`).join('');
+
+  el('#proj-filial').innerHTML = '<option value="">Filial (todas)</option>'+filiais.map(f=>`<option>${f}</option>`).join('');
+  el('#proj-bitola').innerHTML = '<option value="">Bitola (todas)</option>'+bitolas.map(f=>`<option>${f}</option>`).join('');
+  const projetos = uniq(allCables.filter(c=>c.status==='Locado').map(c=>c.projeto||'Sem Projeto'));
+  el('#proj-projeto').innerHTML = '<option value="">Projeto (todos)</option>'+projetos.map(p=>`<option>${p}</option>`).join('');
+
+  el('#inv-search').addEventListener('input', ()=>renderInventory(1));
+  el('#inv-filial').addEventListener('change', ()=>renderInventory(1));
+  el('#inv-bitola').addEventListener('change', ()=>renderInventory(1));
+  el('#inv-status').addEventListener('change', ()=>renderInventory(1));
+  el('#inv-ordem').addEventListener('change', ()=>renderInventory(1));
+  el('#inv-clear').addEventListener('click', ()=>{
+    el('#inv-search').value=''; el('#inv-filial').value=''; el('#inv-bitola').value=''; el('#inv-status').value=''; el('#inv-ordem').value='';
+    renderInventory(1);
+  });
+  el('#inv-export').addEventListener('click', exportInventoryCSV);
+
+  el('#proj-search').addEventListener('input', renderProjects);
+  el('#proj-projeto').addEventListener('change', renderProjects);
+  el('#proj-filial').addEventListener('change', renderProjects);
+  el('#proj-bitola').addEventListener('change', renderProjects);
+  el('#proj-export').addEventListener('click', exportProjectsCSV);
+}
+
+function applyInventoryFilters(){
+  const q = el('#inv-search').value.trim().toLowerCase();
+  const fFilial = el('#inv-filial').value;
+  const fBitola = el('#inv-bitola').value;
+  const fStatus = el('#inv-status').value;
+
+  let list = allCables.slice();
+  if(q) list = list.filter(c =>
+    (c.id_patrimonio||'').toLowerCase().includes(q) ||
+    (c.filial||'').toLowerCase().includes(q) ||
+    (c.bitola||'').toLowerCase().includes(q)
+  );
+  if(fFilial) list = list.filter(c=>c.filial===fFilial);
+  if(fBitola) list = list.filter(c=>c.bitola===fBitola);
+  if(fStatus) list = list.filter(c=>c.status===fStatus);
+
+  const ord = el('#inv-ordem').value;
+  list.sort((a,b)=>{
+    if(ord==='id') return (a.id_patrimonio||'').localeCompare(b.id_patrimonio||'');
+    if(ord==='bitola') return (a.bitola||'').localeCompare(b.bitola||'');
+    if(ord==='metros') return (+a.metros||0) - (+b.metros||0);
+    if(ord==='peso') return (pesoKg(a.bitola,a.metros)||0) - (pesoKg(b.bitola,b.metros)||0);
+    return 0;
+  });
+  filteredCables = list;
+}
+
+function renderInventory(page){
+  applyInventoryFilters();
+  const totalPages = Math.max(1, Math.ceil(filteredCables.length / PAGE_SIZE));
+  currentPage = Math.min(Math.max(1,page), totalPages);
+  el('#inv-page').textContent = `${currentPage} / ${totalPages}`;
+  el('#inv-prev').disabled = currentPage===1;
+  el('#inv-next').disabled = currentPage===totalPages;
+  el('#inv-prev').onclick = ()=>renderInventory(currentPage-1);
+  el('#inv-next').onclick = ()=>renderInventory(currentPage+1);
+
+  const start = (currentPage-1)*PAGE_SIZE;
+  const rows = filteredCables.slice(start, start+PAGE_SIZE);
+
+  // Tabela
+  el('#inv-tbody').innerHTML = rows.map(c=>{
+    const kg = pesoKg(c.bitola,c.metros);
+    return `<tr>
+      <td>${fmt(c.id_patrimonio)}</td>
+      <td>${fmt(c.filial)}</td>
+      <td>${fmt(c.bitola)}</td>
+      <td>${fmtM(c.metros)}</td>
+      <td>${fmtKg(kg)}</td>
+      <td>${fmt(c.classe_tensao)}</td>
+      <td>${fmt(c.status)}</td>
+      <td>${fmt(c.saude_ia)}</td>
+    </tr>`;
+  }).join('');
+
+  // Cards abaixo da tabela (estilo do mock)
+  el('#inv-cards').innerHTML = rows.map(c=>{
+    const kg = pesoKg(c.bitola,c.metros);
+    const badge = (c.status==='Locado') ? 'badge locado' : 'badge';
+    return `<article class="inv-card">
+      <div class="inv-head"><span>${fmt(c.id_patrimonio)}</span><span class="${badge}">${fmt(c.status)}</span></div>
+      <div class="inv-body">
+        <div class="kv"><span>Filial:</span><strong>${fmt(c.filial)}</strong></div>
+        <div class="kv"><span>Bitola:</span><strong>${fmt(c.bitola)}</strong></div>
+        <div class="kv"><span>Metragem:</span><strong>${fmtM(c.metros)}</strong></div>
+        <div class="kv"><span>Classe:</span><strong>${fmt(c.classe_tensao)}</strong></div>
+        <div class="kv"><span>Peso:</span><strong style="color:var(--brand)">${fmtKg(kg)}</strong></div>
+      </div>
+      <div class="inv-actions">
+        <button class="btn edit" onclick="editStatus('${c.id_patrimonio}')">Editar</button>
+        <button class="btn move" onclick="moveFilial('${c.id_patrimonio}')">Mover</button>
+      </div>
+    </article>`;
+  }).join('');
+}
+
+function editStatus(id){
+  const c = allCables.find(x=>x.id_patrimonio===id);
+  if(!c) return;
+  const nv = prompt(`Editar status do cabo ${id}:`, c.status || 'Disponível');
+  if(nv!=null){ c.status = nv; renderDashboard(); renderInventory(currentPage); renderProjects(); }
+}
+function moveFilial(id){
+  const c = allCables.find(x=>x.id_patrimonio===id);
+  if(!c) return;
+  const nv = prompt(`Mover cabo ${id} para qual filial?`, c.filial || '');
+  if(nv!=null){ c.filial = nv; renderDashboard(); initFilters(); renderInventory(currentPage); renderProjects(); }
+}
+
+function exportInventoryCSV(){
+  const rows = filteredCables.map(c=>({
+    id_patrimonio:c.id_patrimonio, filial:c.filial, bitola:c.bitola, metros:c.metros,
+    peso: pesoKg(c.bitola,c.metros) ?? '', classe_tensao:c.classe_tensao,
+    status:c.status, saude_ia:c.saude_ia
+  }));
+  download('inventario.csv', toCSV(rows));
+}
+
+/* ====================== Projetos ====================== */
+function renderProjects(){
+  const q = el('#proj-search').value.trim().toLowerCase();
+  const fProjeto = el('#proj-projeto').value;
+  const fFilial = el('#proj-filial').value;
+  const fBitola = el('#proj-bitola').value;
+
+  const locados = allCables.filter(c=>c.status==='Locado');
+  let view = locados.filter(c =>
+    (!fProjeto || (c.projeto||'Sem Projeto')===fProjeto) &&
+    (!fFilial || c.filial===fFilial) &&
+    (!fBitola || c.bitola===fBitola) &&
+    (!q || (c.projeto||'Sem Projeto').toLowerCase().includes(q) || (c.id_patrimonio||'').toLowerCase().includes(q))
+  );
+
+  // KPIs (sem “Massa Total Locada”)
+  const projSet = uniq(view.map(c=>c.projeto||'Sem Projeto'));
+  const metros = view.reduce((s,c)=>s+(+c.metros||0),0);
+  el('#proj-kpis').innerHTML = `
+    <div class="kpi"><div class="title">Projetos Ativos</div><div class="value">${projSet.length}</div></div>
+    <div class="kpi"><div class="title">Cabos Locados</div><div class="value">${view.length.toLocaleString('pt-BR')}</div></div>
+    <div class="kpi"><div class="title">Metros Locados</div><div class="value">${metros.toLocaleString('pt-BR')}</div></div>`;
+
+  // Agrupar por projeto
+  const byProj = new Map();
+  view.forEach(c=>{ const p=c.projeto||'Sem Projeto'; if(!byProj.has(p)) byProj.set(p,[]); byProj.get(p).push(c); });
+
+  el('#proj-groups').innerHTML = Array.from(byProj.entries()).map(([p, items])=>{
+    const m = items.reduce((s,c)=>s+(+c.metros||0),0);
+    return `<div class="panel" style="margin-bottom:1rem">
+      <div class="panel-header"><div class="panel-title">${p}</div>
+        <div><span class="tag">${items.length} cabos</span> <span class="tag">${m.toLocaleString('pt-BR')} m</span></div>
+      </div>
+      <div class="panel-body">
+        <div style="overflow-x:auto">
+          <table class="table">
+            <thead><tr><th>ID</th><th>Filial</th><th>Bitola</th><th>Metros</th><th>Classe</th><th>Saúde</th></tr></thead>
+            <tbody>
+              ${items.map(c=>`<tr>
+                <td>${fmt(c.id_patrimonio)}</td>
+                <td>${fmt(c.filial)}</td>
+                <td>${fmt(c.bitola)}</td>
+                <td>${fmtM(c.metros)}</td>
+                <td>${fmt(c.classe_tensao)}</td>
+                <td>${fmt(c.saude_ia)}</td>
+              </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // para exportar
+  window.__proj_current = view;
+}
+
+function exportProjectsCSV(){
+  const rows = (window.__proj_current||[]).map(c=>({
+    projeto:c.projeto, id_patrimonio:c.id_patrimonio, filial:c.filial,
+    bitola:c.bitola, metros:c.metros, classe_tensao:c.classe_tensao, saude_ia:c.saude_ia
+  }));
+  download('projetos_locados.csv', toCSV(rows));
+}
+
+/* ====================== Init ====================== */
+document.addEventListener('DOMContentLoaded', loadData);
+</script>
+</body>
+</html>
